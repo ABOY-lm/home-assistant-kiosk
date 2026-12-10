@@ -238,12 +238,14 @@ to the owner's dashboard, not to this repository.
   and only confirmed when an event for the targeted queue/player arrives and
   matches. A command that is not confirmed within five seconds is reported as
   unconfirmed, never as a success. Volume changes are debounced (150 ms); the
-  latest value is flushed after a pending command completes and is never
-  silently dropped. Unsupported controls are disabled from the player model,
+  latest value is flushed after a pending command completes instead of being
+  dropped while busy (if the player disappears entirely, the pending value is
+  discarded with the player). Unsupported controls are disabled from the
+  player model,
   including `supported_features` (`pause`, `next_previous`, `seek`,
   `volume_set`, `volume_mute`) when the server provides it.
-- When MA disconnects, the last frame stays visible with an Offline badge and
-  a frozen position; lyrics do not advance. A Position stale badge appears if
+- When MA disconnects, the last frame stays visible with a Reconnecting badge
+  and a frozen position; lyrics do not advance. A Position stale badge appears if
   the anchor is older than 30 seconds during playback. Reconnecting resyncs.
 
 ## Lyrics (shared core, both layers)

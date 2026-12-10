@@ -26,6 +26,9 @@ function parseMaUrl(value) {
   if (!url.hostname) return null;
   if (url.username || url.password) return null;
   if (url.search || url.hash) return null;
+  // Bare origin only: the client appends its own path (e.g. /ws), so a
+  // configured path would silently produce a wrong endpoint.
+  if (url.pathname !== '/' && url.pathname !== '') return null;
   return url;
 }
 
@@ -67,8 +70,12 @@ export function validateConfig(raw) {
   const backPath = typeof input.back_path === 'string' && input.back_path.trim() !== ''
     ? input.back_path.trim() : '/lovelace/0';
   if (!backPath.startsWith('/')) problems.push('back_path must start with "/".');
-  // A protocol-relative path ("//host/...") would leave the dashboard origin.
-  if (backPath.startsWith('//')) problems.push('back_path must be a local path, not protocol-relative.');
+  // Protocol-relative paths ("//host/..." or "/\\host/...") would leave the
+  // dashboard origin when passed to location.assign; browsers treat a
+  // backslash like a slash in this position, so reject backslashes too.
+  if (backPath.startsWith('//') || backPath.includes('\\')) {
+    problems.push('back_path must be a local path, not protocol-relative.');
+  }
   if (input.fullscreen !== undefined && typeof input.fullscreen !== 'boolean') {
     problems.push('fullscreen must be true or false.');
   }

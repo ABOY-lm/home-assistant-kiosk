@@ -404,6 +404,10 @@ export class LyricsStageCard extends HTMLElement {
     const snapshot = this._ma?.snapshot();
     const player = snapshot?.player;
     const queueId = snapshot?.queue?.queue_id ?? player?.player_id;
+    // Transport commands need a resolved player/queue. Without one there is
+    // nothing to confirm against, so sending would fake success.
+    const transport = ['play_pause', 'next', 'previous', 'seek', 'volume', 'volume_commit', 'mute'];
+    if (transport.includes(action) && !queueId && !player?.player_id) return;
     switch (action) {
       case 'back':
         this._navigateBack();

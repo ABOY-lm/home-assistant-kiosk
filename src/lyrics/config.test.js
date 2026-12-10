@@ -67,8 +67,15 @@ test('ma_url rejects userinfo, query and fragment (P1)', () => {
   assert.equal(validateConfig({ ...valid, ma_url: 'http://music-assistant.local:8095/' }).ok, true);
 });
 
+test('ma_url rejects a non-root path (client appends its own path)', () => {
+  assert.equal(validateConfig({ ...valid, ma_url: 'http://music-assistant.local:8095/ws' }).ok, false);
+  assert.equal(validateConfig({ ...valid, ma_url: 'http://music-assistant.local:8095/some/path' }).ok, false);
+});
+
 test('back_path rejects protocol-relative values (P1)', () => {
-  for (const bad of ['//evil.example/phish', '//lovelace/0']) {
+  // "/\\host" is protocol-relative too: browsers treat the backslash like a
+  // slash when resolving against the current origin.
+  for (const bad of ['//evil.example/phish', '//lovelace/0', '/\\evil.example/phish', '/lovelace\\0']) {
     const result = validateConfig({ ...valid, back_path: bad });
     assert.equal(result.ok, false, bad);
     assert.ok(result.problems.some((line) => line.includes('back_path')), bad);

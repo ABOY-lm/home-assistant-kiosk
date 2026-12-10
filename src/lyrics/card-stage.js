@@ -269,20 +269,30 @@ export class LiveLyricsStage {
         if (focusable[next]) { focusable[next].focus(); event.preventDefault(); }
         return;
       }
-      const tag = event.target.tagName?.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-      // A focused button already activates on Space; emitting play_pause too
-      // would toggle twice.
-      const onButton = event.target.closest?.('button, a');
+      // While the settings sheet is open, transport keys do nothing (the
+      // standalone stage behaves the same; focus is trapped in the sheet).
+      if (this._sheetOpen && !sheet.hidden) return;
+      // Interactive elements own their keys: a focused button/link already
+      // activates on Space, and form fields need their own arrow handling.
+      if (
+        event.target.closest?.('input, textarea, select, button, a, [contenteditable="true"]')
+      ) {
+        return;
+      }
+      // Transport keys require a loaded track and the matching capability,
+      // exactly like the on-screen controls they mirror.
+      if (!this._hasTrack) return;
       if ((event.key === ' ' || event.key === 'Spacebar')) {
-        if (onButton) return;
+        if (!this._caps.play) return;
         this._emit('play_pause');
         event.preventDefault();
       } else if (event.key === 'ArrowRight') {
+        if (!this._caps.seek) return;
         // _lastRawMs is milliseconds; seek a fixed step from the raw position.
         this._emit('seek', { ms: this._lastRawMs + SEEK_STEP_MS });
         event.preventDefault();
       } else if (event.key === 'ArrowLeft') {
+        if (!this._caps.seek) return;
         this._emit('seek', { ms: Math.max(0, this._lastRawMs - SEEK_STEP_MS) });
         event.preventDefault();
       }
