@@ -22,7 +22,6 @@ const STRINGS = {
   loadingTitle: 'Loading lyrics',
   loadingHint: 'Reading the sync from the Spicy Lyrics API.',
   retry: 'Retry',
-  syncNote: 'Not synced — this source has no timing data',
   emptyTitle: 'No lyrics for this track',
   emptyHint: 'The selected source has no lyrics here. Choose a demo or search for another track.',
   noTrackTitle: 'No track selected',
@@ -41,7 +40,7 @@ const STRINGS = {
   searchExact: 'Exact match loaded.',
   offsetSaved: 'Offset stored in this browser.',
   cacheCleared: 'Cached lyrics cleared.',
-  notSyncedNote: 'Static sync: no timing data, so no line is animated.',
+  notSyncedNote: 'Not synced — static sync: no timing data, so no line is animated.',
   retryGeneric: 'Retry, or choose a demo fixture.',
 };
 
@@ -86,7 +85,13 @@ function artworkUrl(value) {
   if (typeof value !== 'string' || !value.trim()) return null;
   const candidate = value.trim();
   // Fixtures ship a local asset; API artwork must be http(s).
-  if ((candidate.startsWith('./') || candidate.startsWith('/')) && !candidate.includes('://')) {
+  // Protocol-relative URLs (//host/...) are rejected like any other
+  // non-allowlisted remote URL.
+  if (
+    (candidate.startsWith('./') ||
+      (candidate.startsWith('/') && !candidate.startsWith('//'))) &&
+    !candidate.includes('://')
+  ) {
     return candidate;
   }
   return safeUrl(candidate);
@@ -360,7 +365,9 @@ export function start() {
         : state.normalized.endMs || 180000;
     clock.setDuration(duration);
     clock.seek(startMs || 0);
-    clock.play();
+    // Static lyrics have no timing: do not autoplay a timeline that
+    // would misleadingly advance over untimed text.
+    if (state.normalized.type !== 'Static') clock.play();
     syncPlayButton();
     el.timeTotal.textContent = formatTime(duration);
     setMode('populated');
@@ -411,10 +418,12 @@ export function start() {
     }
 
     try {
-      let payload = cache.get(id);
+      // Honest offline state: never present cached lyrics as live. When
+      // offline, skip the cache so getLyrics throws the offline error.
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      let payload = offline ? null : cache.get(id);
       if (!payload) {
         payload = await getLyrics(id, { key: state.key });
-        cache.set(id, payload);
       }
       if (token !== state.loadId) return;
       const normalized = normalizeLyrics(payload);
@@ -422,6 +431,8 @@ export function start() {
         showEmptyLyrics();
         return;
       }
+      // Cache only payloads that parsed into real content.
+      cache.set(id, payload);
       state.normalized = normalized;
       state.meta = {
         title: meta.title,

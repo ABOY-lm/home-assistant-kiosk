@@ -1,7 +1,7 @@
 // Spicy Lyrics API client. Native fetch only; no runtime dependencies.
 // The publishable key is passed in memory and never placed in a URL or a log.
 
-import { normalizeSearchResult, secondsToMs } from './parse.js';
+import { normalizeSearchResult } from './parse.js';
 
 export const API_BASE = 'https://api.spicylyrics.org';
 export const DEFAULT_TIMEOUT_MS = 10000;
@@ -11,12 +11,13 @@ const CACHE_PREFIX = 'lyrics-stage:cache:';
 const CACHE_INDEX = 'lyrics-stage:cache:index';
 
 export class LyricsApiError extends Error {
-  constructor(code, message, { status = null, retryAfterMs = null } = {}) {
+  constructor(code, message, { status = null, retryAfterMs = null, cause } = {}) {
     super(message);
     this.name = 'LyricsApiError';
     this.code = code;
     this.status = status;
     this.retryAfterMs = retryAfterMs;
+    if (cause !== undefined) this.cause = cause;
   }
 }
 
@@ -407,4 +408,3 @@ export const keyStore = {
   },
 };
 
-export const SEARCH_DEFAULTS = Object.freeze({ limit: 8, duration: secondsToMs(0) });
